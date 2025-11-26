@@ -1,0 +1,46 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/app/*.log
+
+    json.keys_under_root: true
+    json.overwrite_keys: true
+    json.add_error_key: true
+
+# Add some useful fields
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_cloud_metadata: ~
+  - add_docker_metadata: ~
+  - rename:
+      fields:
+        - from: "http.request.body"
+          to: "app.http.body"
+      ignore_missing: true
+
+
+# Output to Elasticsearch
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+  index: "application-logs-%{+yyyy.MM.dd}"
+
+# Setup index template
+setup.template.name: "application-logs"
+setup.template.pattern: "application-logs-*"
+setup.ilm.enabled: false
+setup.template.type: non-dynamic
+
+# Setup Kibana endpoint for dashboards
+setup.kibana:
+  host: "kibana:5601"
+
+# Logging level
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat
+  keepfiles: 7
+  permissions: 0644
